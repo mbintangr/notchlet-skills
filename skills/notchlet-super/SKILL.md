@@ -55,9 +55,9 @@ Ask in small batches, one decision per question, and stop when the Definition of
 - Use the description template: Outcome / Scope / Acceptance criteria / Dependencies / Verification.
 - Verify the created hierarchy by reading it back.
 
-**Mode behavior:** connected — create and verify the hierarchy on the platform, then import the item with `notchlet backlog import` and author the executable checks/tasks locally. Local — author the plan as a local change and record platform backlog creation as `sync pending`.
+**Mode behavior:** connected — create and verify the hierarchy on the platform, then import the item with `notchlet backlog import` and author the executable checks/tasks locally. Local — scaffold the same hierarchy locally with `notchlet change new <name> --as epic|story|task|subtask [--parent <ref>]`, author from the leaves, and record platform backlog creation as `sync pending`.
 
-**Proceed when:** the backlog hierarchy is verified and the first executable item is ready (or, in local mode, the local change plan is validated).
+**Proceed when:** the backlog hierarchy is verified and the first executable item is ready (or, in local mode, `notchlet change tree` shows the local hierarchy and its first eligible leaf is validated).
 
 ## Phase 3 — Implement (`notchlet-implement`)
 
@@ -73,7 +73,7 @@ For the selected backlog item:
 8. Push when authorized.
 9. Add an `### Agent checkpoint` comment with approach, changed files, exact check results, branch/commit, blockers, and next action.
 
-**Mode behavior:** connected — create/link the issue with the Notchlet Git issue tools, import the item to a local change, and use `task start/complete` plus `verify --record` as you go. Local — create the provider issue if a provider CLI is available (link it later), use the local change for tasks/verify, and mark the Notchlet issue link `sync pending`.
+**Mode behavior:** connected — create/link the issue with the Notchlet Git issue tools, import the item to a local change, and use `task start/complete` plus `verify --record` as you go. Local — create the provider issue if a provider CLI is available (link it later), execute the first eligible leaf from `notchlet change tree`, use that leaf change for tasks/verify, close leaves bottom-up, and mark the Notchlet issue link `sync pending`.
 
 **Proceed when:** implementation is pushed (or the user chooses to stop at the local commit).
 
@@ -115,13 +115,15 @@ Reuse a valid MCP connection, workspace binding, product, repository, item, and 
 
 The CLI holds the executable plan, task progress, verification, and evidence. It is required whenever available: in connected mode it mirrors the platform backlog and syncs; in local mode it is the only tracking store until sync is possible. The Git steps still run in either mode.
 
-- **Setup / binding:** `notchlet init`, `notchlet doctor`, `notchlet workspace bind`. Without an account, use `notchlet init --local --client opencode`.
-- **Import the item (connected):** `notchlet backlog import <key-or-title>` from the initialized, correctly bound workspace. In local mode, create the change directly.
+- **Setup / binding:** `notchlet init`, `notchlet doctor`, `notchlet workspace bind`. To bootstrap a product that does not exist yet (team must exist; a user session is required), use `notchlet workspace bind --create --name <product>` — it creates the product and connects the checkout's Git remote; `--dry-run` previews with zero writes. Without an account, use `notchlet init --local --client opencode`.
+- **Import the item (connected):** `notchlet backlog import <key-or-title>` from the initialized, correctly bound workspace. In local mode, create the hierarchy directly with `notchlet change new <name> --as <type> [--parent <ref>]`.
+- **Shape and inspect the hierarchy:** `notchlet change tree [<ref>] [--depth <n>]` and `notchlet status <ref> --tree`. A parent is a rollup: plan leaf work on its leaves; task authoring and `task start|complete` on a parent fail with `rollup_node`. A rollup's acceptance is its closed children, so it needs no leaf intent, outcome, or requirements and may declare only optional acceptance checks; close children bottom-up before their parent.
 - **Author the plan:** `notchlet change update <change> ...`, `notchlet change add <change> requirement|check|scenario|decision|task ...`, or an atomic `notchlet change apply <change> --file <plan.json>`.
+- **Author planning fields:** `notchlet backlog set <ref> [--title] [--description] [--priority] [--points] [--start] [--due]` writes the backlog sidecar only — no remote write. Publish with `sync push --tree --yes`; a divergent platform value is reported as `field_divergence` and skipped, never force-overwritten.
 - **Tasks:** `notchlet task start|complete <task> --change <change>`.
 - **Verify and record evidence:** `notchlet verify <change> --record`, then `notchlet evidence list --change <change>`.
 - **Inspect state:** `notchlet status <change>`, `notchlet validate <change>`, `notchlet instructions <change> --action plan|implement|verify|resume|revise`.
-- **Close and sync:** `notchlet change close <change> --preview`, `notchlet sync status|push|pull --change <change>`, `notchlet checkpoint --change <id> --name <name>`.
+- **Close and sync:** `notchlet change close <change> --preview`, `notchlet sync status|push|pull --change <change>`, `notchlet checkpoint --change <id> --name <name>`. With `--tree` the whole local subtree syncs: push without `--yes` is a zero-write preview (add `--yes` to create/update backlog items and publish snapshots), and `sync pull --tree --import-new` additionally scaffolds remote-only children locally.
 
 Rules: never hand-edit `tasks.json`; pass `--revision` on authoring writes so stale changes fail before writing; local closure, remote delivery, PR merge, and deployment are separate outcomes. In connected mode, sync changes back after delivery. Delivery evaluation inspects provider state; it does not merge or deploy.
 

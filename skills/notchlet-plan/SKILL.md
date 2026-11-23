@@ -103,7 +103,7 @@ The CLI holds the executable plan (requirements, checks, scenarios, tasks) linke
 - `notchlet change update <change> ...` and `notchlet change add <change> requirement|check|scenario|decision|task ...`, or atomic `notchlet change apply <change> --file <plan.json>`.
 - `notchlet validate <change>` for local readiness.
 
-In connected mode, import the confirmed backlog item before authoring. In local mode, the local change is the plan until it can be synced. A backlog item does not prove local work exists, and a local plan does not replace platform requirements. Full command reference: `notchlet-super`.
+In connected mode, import the confirmed backlog item before authoring. In local mode, the local change is the plan until it can be synced. Planning fields (priority, points, start/due) are authored locally with `notchlet backlog set <ref> ...` and published with `notchlet sync push --tree --yes`. A backlog item does not prove local work exists, and a local plan does not replace platform requirements. Full command reference: `notchlet-super`.
 
 ## Exit criteria
 

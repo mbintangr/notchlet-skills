@@ -99,7 +99,7 @@ Do not publish credentials, personal payloads, or raw production data.
 The CLI holds the final verification and evidence record:
 
 - `notchlet verify <change> --record` and `notchlet evidence list --change <change>`.
-- Connected: `notchlet change close <change> --preview`, then `notchlet sync push --change <change>` when authorized.
+- Connected: `notchlet change close <change> --preview`, then `notchlet sync push --change <change>` when authorized. `--tree` syncs the whole subtree: without `--yes` it is a zero-write preview, with `--yes` it publishes snapshots and any `backlog set` planning fields.
 - Local: `notchlet change close <change> --preview` and close when eligible; sync later.
 - `notchlet checkpoint --change <id> --name <name>` for a synchronized checkpoint; it is not delivery evidence by itself.
 

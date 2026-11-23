@@ -88,6 +88,7 @@ The CLI is the executable tracking record for tasks and evidence. Connected: imp
 
 - Import once (connected): `notchlet backlog import <key-or-title>`.
 - Author or refine checks/tasks: `notchlet change update|add|apply ...`.
+- Author planning fields (priority, points, dates) with `notchlet backlog set <ref> ...`; they stay local until `notchlet sync push --tree --yes` publishes them.
 - `notchlet task start|complete <task> --change <change>`.
 - `notchlet verify <change> --record` and `notchlet evidence list --change <change>`.
 - `notchlet checkpoint --change <change> --name <name>` at meaningful milestones.
