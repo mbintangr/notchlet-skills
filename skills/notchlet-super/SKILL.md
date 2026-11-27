@@ -26,6 +26,7 @@ Prefer connected whenever it is present. Never silently fall back to local becau
 | 3 | Implement | Create/link the Git issue, create the branch from the item, checkout locally, develop, run checks, commit, push. | Confirm issue + branch; confirm push |
 | 4 | Deliver | Open a PR, review it against the backlog description, fix/commit/push if rejected, merge. | Confirm PR; confirm merge |
 | 5 | Done | Record evidence, set the backlog item to DONE, sync the Git issue. | Confirm DONE |
+| 6 | Close | Run final verification, create closure manifest, archive the change locally, sync archive status. | Confirm archive |
 
 Never combine gates silently. If the user pre-authorizes a group of actions, that authorization applies only to the stated scope.
 
@@ -99,7 +100,19 @@ Do not deploy or publish as part of this step unless separately authorized.
 - Sync the Git issue when authorized. `RESOLVED` is not `CLOSED`.
 - Watch for regressions; create a follow-up item if delivery breaks something.
 
-**Mode behavior:** connected — record remote evidence, set `DONE`, and sync the issue. Local — record local evidence, run `notchlet change close --preview` (then close when eligible), and report remote `DONE` and issue sync as `sync pending` until connectivity returns.
+**Mode behavior:** connected — record remote evidence, set `DONE`, and sync the issue. Local — record local evidence, mark remote `DONE` and issue sync as `sync pending` until connectivity returns.
+
+## Phase 6 — Close (`notchlet-close`)
+
+- Run final verification: `notchlet verify <change> --record`, `notchlet evidence list --change <change>`, `notchlet status <change>`, `notchlet validate <change>`.
+- Preview closure: `notchlet change close <change> --preview`.
+- Close and archive: `notchlet change close <change> --baseline-revision <n> --yes` (where `<n>` is the current snapshotRevision).
+- Sync archive status (connected): `notchlet sync push --change <change> --yes`.
+- Optional: Clean up Git branch locally and remotely.
+
+**Mode behavior:** connected — archive locally, then sync archive to platform. Local — archive locally only; remote archive sync stays `sync pending`.
+
+Do not skip closure; unarchived changes accumulate and block workspace hygiene.
 
 ## Resume current work
 
@@ -107,7 +120,7 @@ Before starting any phase, inspect state and skip what is already valid:
 
 - `git branch --show-current`, `git status --short`, recent commits.
 - Existing backlog item, Git issue, open PR, and (if used) local change.
-- Continue by state: no plan → plan; plan exists → implement; branch pushed → open PR; PR open → review; approved → merge; merged → evidence and DONE.
+- Continue by state: no plan → plan; plan exists → implement; branch pushed → open PR; PR open → review; approved → merge; merged → evidence and DONE; DONE → close/archive.
 
 Reuse a valid MCP connection, workspace binding, product, repository, item, and branch. Do not restart setup, re-plan, or recreate issues/branches that already exist. If two records disagree (for example a local commit but no issue), reconcile rather than duplicating.
 
@@ -123,7 +136,8 @@ The CLI holds the executable plan, task progress, verification, and evidence. It
 - **Tasks:** `notchlet task start|complete <task> --change <change>`.
 - **Verify and record evidence:** `notchlet verify <change> --record`, then `notchlet evidence list --change <change>`.
 - **Inspect state:** `notchlet status <change>`, `notchlet validate <change>`, `notchlet instructions <change> --action plan|implement|verify|resume|revise`.
-- **Close and sync:** `notchlet change close <change> --preview`, `notchlet sync status|push|pull --change <change>`, `notchlet checkpoint --change <id> --name <name>`. With `--tree` the whole local subtree syncs: push without `--yes` is a zero-write preview (add `--yes` to create/update backlog items and publish snapshots), and `sync pull --tree --import-new` additionally scaffolds remote-only children locally.
+- **Close and sync:** `notchlet change close <change> --preview`, `notchlet change close <change> --baseline-revision <n> --yes`, `notchlet sync status|push|pull --change <change>`, `notchlet checkpoint --change <id> --name <name>`. With `--tree` the whole local subtree syncs: push without `--yes` is a zero-write preview (add `--yes` to create/update backlog items and publish snapshots), and `sync pull --tree --import-new` additionally scaffolds remote-only children locally.
+- **Archive management:** `notchlet change list --archived`, `notchlet change restore <change>`.
 
 Rules: never hand-edit `tasks.json`; pass `--revision` on authoring writes so stale changes fail before writing; local closure, remote delivery, PR merge, and deployment are separate outcomes. In connected mode, sync changes back after delivery. Delivery evaluation inspects provider state; it does not merge or deploy.
 
@@ -146,3 +160,4 @@ Rules: never hand-edit `tasks.json`; pass `--revision` on authoring writes so st
 - `notchlet-implement` — issue, branch, code, checks, commit, push
 - `notchlet-review` — PR review against the backlog description
 - `notchlet-deliver` — PR, merge, evidence, status, issue sync
+- `notchlet-close` — final verification, closure manifest, archive, sync

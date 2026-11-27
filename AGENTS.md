@@ -13,6 +13,7 @@ Notchlet is the **source of product requirements and work status**. The reposito
 | 3. Plan | `notchlet-plan` | Grill + task decomposition | Interview until requirements are unambiguous, then `notchlet_backlog_create` / `notchlet_backlog_update` with Definition of Ready | Confirm grilled plan before creating backlogs and implementing |
 | 4. Implement | `notchlet-implement` | Git issue, branch, code | `notchlet_git_issue_create`/`link`, create `<type>/<key>-<slug>` branch, checkout, develop, run checks, commit, push | Confirm issue + branch; authorize push |
 | 5. Deliver | `notchlet-deliver` (review via `notchlet-review`) | PR, review, merge, evidence, status | Open PR, review against the backlog description, fix/commit/push, merge, record evidence, set `DONE`, sync Git issues | Confirm PR, merge, and DONE |
+| 6. Close | `notchlet-close` | Final verification, closure manifest, archive, sync archive | Run final checks, preview closure, archive change, sync archive status, clean up branch | Confirm archive |
 
 The base flow is Git-centric. The Notchlet CLI (`notchlet change/task/verify/evidence/status/sync/checkpoint`) is the primary local tracking layer whenever available: it adds local detail and evidence while remaining linked to the backlog, but it never replaces the Git flow. When resuming, inspect the existing item, issue, branch, PR, and local change, then continue from the first incomplete phase instead of restarting completed ones.
 
@@ -153,11 +154,19 @@ Names below show the OpenCode-exposed form. The server registers the bare tool n
   - No unresolved blockers
   - Parent not marked DONE while required children remain open
 - Record `### Development evidence` comment with scope, changed components, verification, acceptance criteria met, Git evidence, blockers, resulting status.
-- CLI tracking (required when available): record local evidence with `notchlet verify <change> --record`, inspect `notchlet evidence list --change <change>`, and use `notchlet change close` / `notchlet sync push` only when authorized. Local closure and remote delivery are separate outcomes; do not claim a remote backlog update occurred when only local evidence was recorded.
-- Local mode: deliver through Git where a remote exists, record local evidence, close locally with `notchlet change close`, and mark remote `DONE` and issue sync `sync pending` until connectivity returns.
+- CLI tracking (required when available): record local evidence with `notchlet verify <change> --record`, inspect `notchlet evidence list --change <change>`. Local closure and remote delivery are separate outcomes; do not claim a remote backlog update occurred when only local evidence was recorded.
+- Local mode: deliver through Git where a remote exists, record local evidence, mark remote `DONE` and issue sync `sync pending` until connectivity returns.
 - Update item status to DONE and confirm returned state.
 - Do NOT auto-close linked GitHub issues (RESOLVED ≠ CLOSED). Sync the issue only when authorized.
 - Watch for regressions post-delivery; if regression appears, report and create follow-up fix item via `notchlet-plan`.
+
+### Phase 6: Close (`notchlet-close`)
+- Run final verification: `notchlet verify <change> --record`, `notchlet evidence list --change <change>`, `notchlet status <change>`, `notchlet validate <change>`.
+- Preview closure: `notchlet change close <change> --preview`.
+- Close and archive: `notchlet change close <change> --baseline-revision <n> --yes` (where `<n>` is the current snapshotRevision from `notchlet status <change>`).
+- Sync archive status (connected mode): `notchlet sync push --change <change> --yes`.
+- Optional: Clean up Git branch locally and remotely (`git branch -d <branch>`, `git push origin --delete <branch>` when authorized).
+- Do not skip closure; unarchived changes accumulate and block workspace hygiene.
 
 ## Safety Rules (Non-Negotiable)
 
@@ -206,6 +215,7 @@ Names below show the OpenCode-exposed form. The server registers the bare tool n
 - `notchlet-implement` — create/link the Git issue, create and checkout the branch, implement, check, commit, push
 - `notchlet-review` — review the PR against the backlog description and acceptance criteria
 - `notchlet-deliver` — open the PR, run review, drive fixes, merge, record evidence, set DONE
+- `notchlet-close` — final verification, closure manifest, archive, sync archive
 - `notchlet-super` — orchestrate the full cycle with authorization gates and hold the CLI command reference
 
 ## Repository Context

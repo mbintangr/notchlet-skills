@@ -116,5 +116,6 @@ Local closure, remote delivery, PR merge, and deployment are separate outcomes. 
 
 - `notchlet-implement` — implements the changes and pushes the branch
 - `notchlet-review` — reviews the PR against the backlog description
+- `notchlet-close` — closes and archives the change after delivery
 - `notchlet-platform` — reads the backlog item and context for delivery
 - `notchlet-super` — orchestrates the full cycle and holds the CLI command reference

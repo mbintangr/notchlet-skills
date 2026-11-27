@@ -1,6 +1,11 @@
 {
   "version": 2,
   "skills": {
+    "notchlet-close": {
+      "source": ".",
+      "sourceType": "local",
+      "computedHash": "1f28f3db04b777a3076ff3454204ed517f9111b60fb287a3627bf77e3cb4914e"
+    },
     "notchlet-deliver": {
       "source": "mbintangr/notchlet-skills",
       "commit": "580fae3cfcf5f46868b2b795fe4ec9e0f629a707",
