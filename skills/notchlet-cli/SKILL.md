@@ -257,6 +257,59 @@ Key JSON fields:
 | `sync_divergence` | Local/remote drift | `sync status`, then `sync push/pull --yes` |
 | `baseline_revision_mismatch` | Wrong `--baseline-revision` | Use current `snapshotRevision` |
 | `auth_required` | Not logged in | `notchlet auth login` |
+| `no_check_commands` | Check has no `--command`/`--kind http` | Add command or record manual evidence |
+| `acceptance_not_current` | Check evidence stale/missing | Run `verify --record` for that check |
+| `unlinked_checks` | Check not linked to requirement/task | `change update check <id> --requirement X --task Y` |
+
+## Check Authoring Quick Reference (PREVENTIVE)
+
+**Every check MUST have these to avoid closure blockers:**
+
+```bash
+# Minimal viable check (auto-verified)
+notchlet change add <change> check --id CHK-1 \
+  --description "Unit tests pass" \
+  --command "npx vitest run" \
+  --working-directory ./ \
+  --requirement REQ-1 \
+  --task TASK-1 \
+  --revision <n>
+
+# HTTP check
+notchlet change add <change> check --id CHK-2 \
+  --description "API healthy" \
+  --kind http \
+  --url "https://api.example.com/health" \
+  --requirement REQ-2 \
+  --task TASK-2 \
+  --revision <n>
+
+# Manual check (explicit - won't auto-verify)
+notchlet change add <change> check --id CHK-3 \
+  --description "Manual E2E" \
+  --command "echo 'MANUAL: Run E2E test'" \
+  --requirement REQ-3 \
+  --task TASK-3 \
+  --revision <n>
+# After manual test: notchlet evidence record --change <c> --check CHK-3 --outcome passed
+```
+
+**Pre-flight before any phase transition:**
+
+```bash
+# 1. Validate structure (run after authoring checks/tasks)
+notchlet validate <change>
+
+# 2. Before implement: all checks have commands + links
+notchlet status <change> --json | jq '.coverage.unlinkedChecks, .checks[] | select(.command==null and .kind!="http")'
+
+# 3. Before deliver: all evidence fresh
+notchlet verify <change> --record
+notchlet evidence list --change <change>  # All "fresh"
+
+# 4. Before close: preview with strict mode
+notchlet change close <change> --preview --fail-on-blockers
+```
 
 ## When to Use This Skill
 

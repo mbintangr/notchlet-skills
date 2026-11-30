@@ -84,7 +84,82 @@ Description template:
 - <test/evidence required>
 ```
 
-## Persist and verify
+## Check Authoring Rules (PREVENTIVE - Avoids closure blockers)
+
+**Every check you create MUST satisfy these rules, or closure will be blocked:**
+
+| Rule | Why | CLI Enforcement |
+|------|-----|-----------------|
+| **Must have executable command** | Without `--command` or `--kind http --url`, check can never auto-pass | `notchlet validate` warns; `change close` blocks with `acceptance_not_current` |
+| **Must link to ≥1 requirement** | Unlinked checks don't count toward requirement coverage | `notchlet status --json` shows `unlinkedChecks`; advisory warning |
+| **Must link to ≥1 task** | Evidence won't satisfy task completion without link | `task complete --require-evidence` fails; advisory on close preview |
+| **Command must be runnable** | `exit 0` = pass, non-zero = fail; manual checks need separate evidence | `verify --record` runs command; manual checks need `evidence record` |
+
+### Correct Check Creation Pattern
+
+```bash
+# ❌ WRONG - no command, no links
+notchlet change add <change> check --id CHECK-1 --description "Tests pass" --requirement REQ-1
+
+# ✅ CORRECT - command + requirement + task
+notchlet change add <change> check --id CHECK-1 \
+  --description "Unit tests pass" \
+  --command "npx vitest run src/..." \
+  --working-directory aitm-be \
+  --requirement REQ-1 \
+  --task TASK-1 \
+  --revision <n>
+
+# ✅ CORRECT - HTTP check
+notchlet change add <change> check --id CHECK-2 \
+  --description "API health" \
+  --kind http \
+  --url "https://api.example.com/health" \
+  --requirement REQ-2 \
+  --task TASK-2 \
+  --revision <n>
+
+# ✅ MANUAL check (explicit - no auto-verify)
+notchlet change add <change> check --id CHECK-3 \
+  --description "Manual E2E test" \
+  --command "echo 'MANUAL: Run E2E scenario'" \
+  --requirement REQ-3 \
+  --task TASK-3 \
+  --revision <n>
+# Then after manual test: notchlet evidence record --check CHECK-3 --outcome passed
+```
+
+### Pre-Implementation Validation (Run This!)
+
+```bash
+# Before implementing, validate the change has no structural issues
+notchlet validate <change>
+
+# Check for:
+# - Checks without commands
+# - Checks without requirement/task links
+# - Tasks without requirement links
+# - Circular dependencies
+```
+
+### Pre-Closure Checklist (Run Before `change close`)
+
+```bash
+# 1. All checks have current evidence
+notchlet verify <change> --record
+notchlet evidence list --change <change>  # All must show "fresh"
+
+# 2. All requirements covered
+notchlet status <change> --json | jq '.coverage.requirements[] | select(.covered==false)'
+
+# 3. No unlinked checks
+notchlet status <change> --json | jq '.coverage.unlinkedChecks'
+
+# 4. Preview closure
+notchlet change close <change> --preview --fail-on-blockers
+```
+
+**If any check fails these rules, fix it during planning — not at closure.**
 
 1. Create the epic, then stories, then tasks **sequentially**, capturing each returned numeric ID for `parentId`. Do not guess key sequences or rely on display keys being unique.
 2. Check for successful writes before retrying errors. Track partial creation so retries do not duplicate items.

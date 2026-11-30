@@ -47,6 +47,10 @@ Perform these steps in order, once authorized:
 - [ ] You know the repository's lint, type-check, and test commands.
 - [ ] You have located existing implementations before creating new abstractions.
 - [ ] The Git issue is linked and the branch is checked out.
+- [ ] **Change validated: `notchlet validate <change>` shows no blockers**
+- [ ] **All checks have commands: `notchlet status <change> --json | jq '.checks[] | select(.command==null and .kind!="http")'` returns empty**
+- [ ] **All checks linked: `notchlet status <change> --json | jq '.coverage.unlinkedChecks'` returns empty**
+- [ ] **All requirements have checks: `notchlet status <change> --json | jq '.coverage.requirements[] | select(.checkIds|length==0)'` returns empty**
 
 ## Implement
 
