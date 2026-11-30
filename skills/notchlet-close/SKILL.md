@@ -133,6 +133,7 @@ Or with warnings:
 
 - `notchlet-deliver` — delivers the work (PR, merge, evidence, sets DONE)
 - `notchlet-implement` — implements the changes
+- `notchlet-cli` — CLI command reference for verify, evidence, status, sync
 - `notchlet-super` — orchestrates the full cycle including closure
 - `openspec-archive-change` — OpenSpec-specific archive workflow (if using OpenSpec)
 

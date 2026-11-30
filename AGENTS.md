@@ -216,6 +216,7 @@ Names below show the OpenCode-exposed form. The server registers the bare tool n
 - `notchlet-review` — review the PR against the backlog description and acceptance criteria
 - `notchlet-deliver` — open the PR, run review, drive fixes, merge, record evidence, set DONE
 - `notchlet-close` — final verification, closure manifest, archive, sync archive
+- `notchlet-cli` — CLI command reference, patterns, and workflows
 - `notchlet-super` — orchestrate the full cycle with authorization gates and hold the CLI command reference
 
 ## Repository Context

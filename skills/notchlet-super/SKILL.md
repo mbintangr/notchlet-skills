@@ -128,6 +128,8 @@ Reuse a valid MCP connection, workspace binding, product, repository, item, and 
 
 The CLI holds the executable plan, task progress, verification, and evidence. It is required whenever available: in connected mode it mirrors the platform backlog and syncs; in local mode it is the only tracking store until sync is possible. The Git steps still run in either mode.
 
+**Reference:** `notchlet-cli` skill for complete command vocabulary, flags, patterns, and error handling.
+
 - **Setup / binding:** `notchlet init`, `notchlet doctor`, `notchlet workspace bind`. To bootstrap a product that does not exist yet (team must exist; a user session is required), use `notchlet workspace bind --create --name <product>` — it creates the product and connects the checkout's Git remote; `--dry-run` previews with zero writes. Without an account, use `notchlet init --local --client opencode`.
 - **Import the item (connected):** `notchlet backlog import <key-or-title>` from the initialized, correctly bound workspace. In local mode, create the hierarchy directly with `notchlet change new <name> --as <type> [--parent <ref>]`.
 - **Shape and inspect the hierarchy:** `notchlet change tree [<ref>] [--depth <n>]` and `notchlet status <ref> --tree`. A parent is a rollup: plan leaf work on its leaves; task authoring and `task start|complete` on a parent fail with `rollup_node`. A rollup's acceptance is its closed children, so it needs no leaf intent, outcome, or requirements and may declare only optional acceptance checks; close children bottom-up before their parent.
@@ -161,3 +163,4 @@ Rules: never hand-edit `tasks.json`; pass `--revision` on authoring writes so st
 - `notchlet-review` — PR review against the backlog description
 - `notchlet-deliver` — PR, merge, evidence, status, issue sync
 - `notchlet-close` — final verification, closure manifest, archive, sync
+- `notchlet-cli` — CLI command reference, patterns, and workflows

@@ -122,4 +122,5 @@ In connected mode, import the confirmed backlog item before authoring. In local 
 
 - `notchlet-platform` — resolve the product and backlog item before planning
 - `notchlet-implement` — implement after the Definition of Ready is met
+- `notchlet-cli` — CLI command reference for change authoring, tasks, validation
 - `notchlet-super` — orchestrates the full cycle and holds the CLI command reference

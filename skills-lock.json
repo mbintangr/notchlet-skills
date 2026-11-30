@@ -1,6 +1,11 @@
 {
   "version": 2,
   "skills": {
+    "notchlet-cli": {
+      "source": ".",
+      "sourceType": "local",
+      "computedHash": "7ca3f53b5d9a6b7b7232bf6d7a92774569b1e102f74d2a12f46fbd0ea6b9de63"
+    },
     "notchlet-close": {
       "source": ".",
       "sourceType": "local",

@@ -117,4 +117,5 @@ Never hand-edit `tasks.json`. Never include credentials in evidence. Local evide
 - `notchlet-plan` — establishes the Definition of Ready
 - `notchlet-review` — reviews the PR against the backlog description
 - `notchlet-deliver` — opens the PR, runs review, merges, and records evidence
+- `notchlet-cli` — CLI command reference for tasks, verify, evidence, checkpoints
 - `notchlet-super` — orchestrates the full cycle and holds the CLI command reference
