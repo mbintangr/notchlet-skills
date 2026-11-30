@@ -70,9 +70,26 @@ If no PR exists yet, use `notchlet-deliver` to open it first.
 
 ## CLI tracking layer (required when available)
 
-Record review evidence against the local change's checks (`notchlet verify <change> --record`, `notchlet evidence list --change <change>`). Connected: this evidence is linked to the backlog item. Local: it is the primary record until sync.
+**Load `notchlet-cli` skill first for complete command vocabulary, flags, and patterns.**
 
-Local verification is not independent human review, and it is not a remote backlog update. Full command reference: `notchlet-super`.
+Record review evidence against the local change's checks using CLI commands:
+
+```bash
+# Run verification and record evidence
+notchlet verify <change> --record
+notchlet evidence list --change <change>
+
+# Run specific checks related to review findings
+notchlet verify <change> --check CHK-1,CHK-2 --record
+
+# Inspect state for review
+notchlet status <change>
+notchlet instructions <change> --action verify
+```
+
+**Use CLI for all evidence operations — never hand-edit JSON files.**
+
+Local verification is not independent human review, and it is not a remote backlog update. Full command reference: `notchlet-super` and `notchlet-cli`.
 
 ## When NOT to use
 
@@ -85,4 +102,5 @@ Local verification is not independent human review, and it is not a remote backl
 - `notchlet-implement` — implements fixes requested during review
 - `notchlet-deliver` — opens the PR, invokes review, merges, and records evidence
 - `notchlet-platform` — reads the backlog description and context for review
+- `notchlet-cli` — CLI command reference for verify, evidence, status
 - `notchlet-super` — orchestrates the full cycle and holds the CLI command reference

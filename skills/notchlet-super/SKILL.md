@@ -126,22 +126,106 @@ Reuse a valid MCP connection, workspace binding, product, repository, item, and 
 
 ## CLI tracking layer (primary when available)
 
+**LOAD `notchlet-cli` SKILL FIRST** — it contains the complete command vocabulary, all flags, patterns, error handling, and JSON output schemas. Every phase below uses CLI commands; do not hand-edit JSON files.
+
 The CLI holds the executable plan, task progress, verification, and evidence. It is required whenever available: in connected mode it mirrors the platform backlog and syncs; in local mode it is the only tracking store until sync is possible. The Git steps still run in either mode.
 
-**Reference:** `notchlet-cli` skill for complete command vocabulary, flags, patterns, and error handling.
+### Phase-by-Phase CLI Commands
 
-- **Setup / binding:** `notchlet init`, `notchlet doctor`, `notchlet workspace bind`. To bootstrap a product that does not exist yet (team must exist; a user session is required), use `notchlet workspace bind --create --name <product>` — it creates the product and connects the checkout's Git remote; `--dry-run` previews with zero writes. Without an account, use `notchlet init --local --client opencode`.
-- **Import the item (connected):** `notchlet backlog import <key-or-title>` from the initialized, correctly bound workspace. In local mode, create the hierarchy directly with `notchlet change new <name> --as <type> [--parent <ref>]`.
-- **Shape and inspect the hierarchy:** `notchlet change tree [<ref>] [--depth <n>]` and `notchlet status <ref> --tree`. A parent is a rollup: plan leaf work on its leaves; task authoring and `task start|complete` on a parent fail with `rollup_node`. A rollup's acceptance is its closed children, so it needs no leaf intent, outcome, or requirements and may declare only optional acceptance checks; close children bottom-up before their parent.
-- **Author the plan:** `notchlet change update <change> ...`, `notchlet change add <change> requirement|check|scenario|decision|task ...`, or an atomic `notchlet change apply <change> --file <plan.json>`.
-- **Author planning fields:** `notchlet backlog set <ref> [--title] [--description] [--priority] [--points] [--start] [--due]` writes the backlog sidecar only — no remote write. Publish with `sync push --tree --yes`; a divergent platform value is reported as `field_divergence` and skipped, never force-overwritten.
-- **Tasks:** `notchlet task start|complete <task> --change <change>`.
-- **Verify and record evidence:** `notchlet verify <change> --record`, then `notchlet evidence list --change <change>`.
-- **Inspect state:** `notchlet status <change>`, `notchlet validate <change>`, `notchlet instructions <change> --action plan|implement|verify|resume|revise`.
-- **Close and sync:** `notchlet change close <change> --preview`, `notchlet change close <change> --baseline-revision <n> --yes`, `notchlet sync status|push|pull --change <change>`, `notchlet checkpoint --change <id> --name <name>`. With `--tree` the whole local subtree syncs: push without `--yes` is a zero-write preview (add `--yes` to create/update backlog items and publish snapshots), and `sync pull --tree --import-new` additionally scaffolds remote-only children locally.
-- **Archive management:** `notchlet change list --archived`, `notchlet change restore <change>`.
+#### Phase 1-2: Plan & Create Backlogs
+```bash
+# Connected: import platform item, then author locally
+notchlet backlog import <key-or-title>
+notchlet change update <change> --intent "..." --outcome "..." --revision <n>
+notchlet change add <change> requirement --id REQ-1 --title "..." --description "..." --revision <n>
+notchlet change add <change> check --id CHK-1 --requirement REQ-1 --command "npm test" --revision <n>
+notchlet change add <change> task --id TASK-1 --title "Implement feature" --requirement REQ-1 --revision <n>
+notchlet validate <change>
+notchlet instructions <change> --action plan
 
-Rules: never hand-edit `tasks.json`; pass `--revision` on authoring writes so stale changes fail before writing; local closure, remote delivery, PR merge, and deployment are separate outcomes. In connected mode, sync changes back after delivery. Delivery evaluation inspects provider state; it does not merge or deploy.
+# Local: create hierarchy directly
+notchlet change new <name> --as epic|story|task|subtask [--parent <ref>]
+# ... then same authoring commands above
+```
+
+#### Phase 3: Implement
+```bash
+# Start task (always with revision)
+notchlet task start TASK-1 --change <change> --revision <n>
+
+# Run checks and record evidence
+notchlet verify <change> --record
+notchlet evidence list --change <change>
+
+# Complete task (require evidence)
+notchlet task complete TASK-1 --change <change> --revision <n> --require-evidence
+
+# Checkpoint at milestones
+notchlet checkpoint --change <change> --name "pre-merge" --summary "..."
+
+# Inspect state
+notchlet status <change>
+notchlet instructions <change> --action implement
+```
+
+#### Phase 4-5: Deliver & Done
+```bash
+# Final verification
+notchlet verify <change> --record
+notchlet evidence list --change <change>
+
+# Preview and close locally
+notchlet change close <change> --preview [--fail-on-blockers]
+notchlet change close <change> --baseline-revision <n> --yes
+
+# Connected: sync to platform
+notchlet sync push --change <change> --yes
+notchlet sync deliver --change <change> --status DONE [--with-children]
+
+# Subtree operations
+notchlet sync push --change <change> --tree --yes
+notchlet sync pull --change <change> --tree --import-new
+```
+
+#### Phase 6: Close
+```bash
+# Already covered in deliver phase (change close + sync push)
+# Archive management
+notchlet change list --archived
+notchlet change restore <change>
+```
+
+### Revision Discipline (Mandatory)
+
+- **Always pass `--revision <n>`** on `change update/add/apply`, `task start/complete`
+- Get current revision: `notchlet status <change>` or `notchlet change show <change>`
+- Stale revisions fail before writing — prevents lost updates
+
+### Key Flags Summary
+
+| Flag | Commands | Purpose |
+|------|----------|---------|
+| `--revision <n>` | `change update/add/apply`, `task start/complete` | Optimistic locking |
+| `--yes` | `sync push/pull/deliver`, `change close` | Skip confirmation |
+| `--tree` | `sync push/pull/status`, `status`, `verify`, `change tree` | Operate on subtree |
+| `--record` | `verify` | Record evidence from check results |
+| `--require-evidence` | `task complete` | Block completion without evidence |
+| `--preview` | `change close` | Dry-run showing what will be archived |
+| `--fail-on-blockers` | `change close --preview` | Fail if incomplete artifacts/tasks |
+| `--baseline-revision <n>` | `change close` | Snapshot revision to archive |
+| `--with-children` | `sync deliver` | Deliver subtree bottom-up |
+| `--keep-local` | `sync resolve/push/pull` | Keep local on conflict |
+
+### JSON Output (for scripting)
+
+```bash
+notchlet status <change> --json
+notchlet verify <change> --record --json
+notchlet evidence list --change <change> --json
+notchlet sync status --change <change> --json
+```
+
+**Rules:** Never hand-edit `tasks.json`; pass `--revision` on all authoring writes; local closure, remote delivery, PR merge, and deployment are separate outcomes. In connected mode, sync changes back after delivery. Delivery evaluation inspects provider state; it does not merge or deploy.
 
 ## Safety
 

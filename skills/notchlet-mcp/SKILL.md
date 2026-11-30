@@ -43,7 +43,7 @@ Rules:
 
 - MCP is for authenticated remote discovery, bounded context, and authorized platform operations. Use only tool names and argument schemas actually advertised by the connected server. A local server advertises `notchlet_*` tools for changes, tasks, verify, and evidence.
 - The CLI is the primary local tracking layer in both modes: it holds the executable plan, task progress, verification, and evidence. In connected mode it stays linked to the platform backlog through import/sync; in local mode it is the only tracking store until sync is possible.
-- The CLI is for workspace setup, local change/task authoring, and authenticated platform workflows:
+- The CLI is for workspace setup, local change/task authoring, and authenticated platform workflows. **Load `notchlet-cli` skill for complete command reference:**
   - `notchlet change new <name> --quick`
   - `notchlet change update <change> --intent <text> --outcome <text> --capability-impact none --capability-rationale <text>`
   - `notchlet change update <change> <kind> <item-id> ...` (in-place item edit; preserves unrelated fields and task progress)
@@ -59,7 +59,7 @@ Rules:
 - Prefer these commands over hand-editing `tasks.json`; they enforce references, revisions, and lifecycle ordering.
 - For backlog-to-local handoff, resolve the item over MCP, then use `notchlet backlog import <key-or-title>` from the initialized, correctly bound workspace when a local change is needed. Check CLI help and returned state; do not guess identifiers, create duplicate changes, or claim the import succeeded without confirmation.
 - Git issue tools (`notchlet_git_issue_create`, `notchlet_git_issue_link`, `notchlet_git_issue_sync`, `notchlet_git_issues_list`) belong to the implementation and delivery phases: create/link the issue before branching, and sync it only when authorized.
-- The end-to-end CLI command reference (change/task/verify/evidence/close/sync) lives in `notchlet-super`; keep this skill focused on connection setup and diagnostics.
+- The end-to-end CLI command reference (change/task/verify/evidence/close/sync) lives in `notchlet-super` and `notchlet-cli`; keep this skill focused on connection setup and diagnostics.
 - Never verify MCP with unauthenticated `GET /mcp`. Do not probe endpoints directly; use authenticated client initialization and `tools/list`.
 
 ## Troubleshooting
@@ -78,4 +78,5 @@ Rules:
 ## Related skills
 
 - `notchlet-platform` — discover products and resolve existing backlog items
+- `notchlet-cli` — CLI command reference for all tracking operations
 - `notchlet-super` — orchestrate the full cycle and hold the CLI command reference

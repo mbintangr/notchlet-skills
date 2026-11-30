@@ -96,14 +96,75 @@ Do not publish credentials, personal payloads, or raw production data.
 
 ## CLI tracking layer (required when available)
 
-The CLI holds the final verification and evidence record:
+**Load `notchlet-cli` skill first for complete command vocabulary, flags, and patterns.**
 
-- `notchlet verify <change> --record` and `notchlet evidence list --change <change>`.
-- Connected: `notchlet change close <change> --preview`, then `notchlet sync push --change <change>` when authorized. `--tree` syncs the whole subtree: without `--yes` it is a zero-write preview, with `--yes` it publishes snapshots and any `backlog set` planning fields.
-- Local: `notchlet change close <change> --preview` and close when eligible; sync later.
-- `notchlet checkpoint --change <id> --name <name>` for a synchronized checkpoint; it is not delivery evidence by itself.
+The CLI holds the final verification and evidence record. **Use CLI commands for all verification, evidence, and sync operations.**
 
-Local closure, remote delivery, PR merge, and deployment are separate outcomes. Do not claim a remote backlog update occurred when only local evidence was recorded. Full command reference: `notchlet-super`.
+### Connected Mode (Platform + CLI)
+
+```bash
+# 1. Final verification and evidence recording
+notchlet verify <change> --record
+notchlet evidence list --change <change>
+
+# 2. Preview local closure
+notchlet change close <change> --preview [--fail-on-blockers]
+
+# 3. Close and archive locally
+notchlet change close <change> --baseline-revision <n> --yes
+# <n> = current snapshotRevision from `notchlet status <change>`
+
+# 4. Sync to platform (when authorized)
+notchlet sync push --change <change> --yes
+# With --tree: syncs whole subtree (ancestors first)
+# Without --yes: zero-write preview
+
+# 5. Deliver to backlog (sets DONE)
+notchlet sync deliver --change <change> --status DONE [--with-children] [--summary "..."]
+
+# 6. Optional: synchronized checkpoint
+notchlet checkpoint --change <change> --name "delivered" --summary "..."
+```
+
+### Local Mode (CLI Only)
+
+```bash
+# 1. Final verification and evidence recording
+notchlet verify <change> --record
+notchlet evidence list --change <change>
+
+# 2. Preview and close locally
+notchlet change close <change> --preview
+notchlet change close <change> --baseline-revision <n> --yes
+
+# 3. Mark remote DONE and issue sync as `sync pending`
+# (sync when connectivity returns: notchlet sync status --change <change>)
+```
+
+### Subtree Sync (Parent + Children)
+
+```bash
+# Push entire tree to platform
+notchlet sync push --change <change> --tree --yes
+
+# Pull entire tree (import new children)
+notchlet sync pull --change <change> --tree --import-new
+```
+
+### Key Flags
+
+| Flag | Purpose |
+|------|---------|
+| `--revision <n>` | Optimistic locking on authoring writes |
+| `--yes` | Skip confirmation (required for push/deliver/close) |
+| `--tree` | Operate on entire subtree |
+| `--preview` | Dry-run for close (shows what will be archived) |
+| `--fail-on-blockers` | Fail preview if incomplete artifacts/tasks |
+| `--baseline-revision <n>` | Snapshot revision to archive (from status) |
+| `--with-children` | Deliver subtree bottom-up |
+| `--keep-local` | Keep local changes on conflict resolution |
+
+**Local closure, remote delivery, PR merge, and deployment are separate outcomes. Do not claim a remote backlog update occurred when only local evidence was recorded.**
 
 ## When NOT to use
 

@@ -139,6 +139,8 @@ Or with warnings:
 
 ## CLI command reference
 
+**Load `notchlet-cli` skill first for complete command vocabulary, flags, and patterns.**
+
 | Action | Command |
 |--------|---------|
 | Preview closure | `notchlet change close <change> --preview` |

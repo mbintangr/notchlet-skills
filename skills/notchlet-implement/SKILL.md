@@ -1,6 +1,6 @@
 ---
 name: notchlet-implement
-description: Use when implementing a Notchlet backlog item or ticket. Creates or links the Git issue, creates and checks out a branch from the item, implements the behavior, runs focused checks, commits, and pushes when authorized. The Notchlet CLI can add local change/task/verify tracking as an enhancement.
+description: Use when implementing a Notchlet backlog item or ticket. Creates or links the Git issue, creates and checks out a branch from the item, implements the behavior, runs focused checks, commits, and pushes when authorized. The Notchlet CLI is the required tracking layer for tasks, verification, and evidence.
 ---
 
 # Notchlet-driven development
@@ -84,17 +84,76 @@ Do not invent results or run auto-fixing lint without accounting for its edits. 
 
 ## CLI tracking layer (required when available)
 
-The CLI is the executable tracking record for tasks and evidence. Connected: import the item once so tasks/evidence stay linked to the backlog. Local: it is the primary record until sync is possible.
+**Load `notchlet-cli` skill first for complete command vocabulary, flags, and patterns.**
 
-- Import once (connected): `notchlet backlog import <key-or-title>`.
-- Author or refine checks/tasks: `notchlet change update|add|apply ...`.
-- Author planning fields (priority, points, dates) with `notchlet backlog set <ref> ...`; they stay local until `notchlet sync push --tree --yes` publishes them.
-- `notchlet task start|complete <task> --change <change>`.
-- `notchlet verify <change> --record` and `notchlet evidence list --change <change>`.
-- `notchlet checkpoint --change <change> --name <name>` at meaningful milestones.
-- Inspect with `notchlet status <change>` / `notchlet instructions <change> --action implement`.
+The CLI is the executable tracking record for tasks and evidence. **Use CLI commands for all task/evidence operations — never hand-edit JSON files.**
 
-Never hand-edit `tasks.json`. Never include credentials in evidence. Local evidence is not a remote update. Full command reference: `notchlet-super`.
+### Connected Mode (Platform + CLI)
+
+```bash
+# 1. Import once per change
+notchlet backlog import <key-or-title>
+
+# 2. Start task (with revision discipline)
+notchlet task start TASK-1 --change <change> --revision <n>
+
+# 3. Run checks and record evidence
+notchlet verify <change> --record
+notchlet evidence list --change <change>
+
+# 4. Complete task (require evidence)
+notchlet task complete TASK-1 --change <change> --revision <n> --require-evidence
+
+# 5. Checkpoint at milestones
+notchlet checkpoint --change <change> --name "milestone-name" --summary "..."
+
+# 6. Inspect state
+notchlet status <change>
+notchlet instructions <change> --action implement
+```
+
+### Local Mode (CLI Only)
+
+```bash
+# Use existing local change or create hierarchy
+notchlet change tree
+notchlet task start TASK-1 --change <change> --revision <n>
+notchlet verify <change> --record
+notchlet evidence list --change <change>
+notchlet task complete TASK-1 --change <change> --revision <n> --require-evidence
+# Platform sync marked as `sync pending`
+```
+
+### Revision Discipline (Required)
+
+- **Always pass `--revision <n>`** on `task start`, `task complete`, `change update/add/apply`
+- Get current revision from `notchlet status <change>` or `notchlet change show <change>`
+- Stale revisions fail before writing
+
+### Verification & Evidence Patterns
+
+```bash
+# Run all checks and record evidence
+notchlet verify <change> --record
+
+# Run specific checks
+notchlet verify <change> --check CHK-1,CHK-2 --record
+
+# Run entire tree (deepest-first)
+notchlet verify <change> --tree --record
+
+# List evidence with freshness
+notchlet evidence list --change <change> [--stale] [--failed]
+```
+
+### Checkpoint (Meaningful Milestones)
+
+```bash
+notchlet checkpoint --change <change> --name "pre-merge" --summary "All checks pass, ready for review"
+# Not delivery evidence by itself
+```
+
+**Never hand-edit `tasks.json`. Never include credentials in evidence. Local evidence is not a remote update.**
 
 ## Definition of done before deliver
 

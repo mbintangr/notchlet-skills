@@ -97,13 +97,61 @@ For existing work, fetch the latest description before editing and preserve its 
 
 ## CLI tracking layer (required when available)
 
-The CLI holds the executable plan (requirements, checks, scenarios, tasks) linked to the item:
+**Load `notchlet-cli` skill first for complete command vocabulary, flags, and patterns.**
 
-- `notchlet instructions <change> --action plan` for local planning guidance.
-- `notchlet change update <change> ...` and `notchlet change add <change> requirement|check|scenario|decision|task ...`, or atomic `notchlet change apply <change> --file <plan.json>`.
-- `notchlet validate <change>` for local readiness.
+The CLI holds the executable plan (requirements, checks, scenarios, tasks) linked to the item. **Use CLI commands for all authoring and validation — never hand-edit JSON files.**
 
-In connected mode, import the confirmed backlog item before authoring. In local mode, the local change is the plan until it can be synced. Planning fields (priority, points, start/due) are authored locally with `notchlet backlog set <ref> ...` and published with `notchlet sync push --tree --yes`. A backlog item does not prove local work exists, and a local plan does not replace platform requirements. Full command reference: `notchlet-super`.
+### Connected Mode (Platform + CLI)
+
+```bash
+# 1. Import confirmed backlog item to local change
+notchlet backlog import <key-or-title> [--product-id <id>]
+
+# 2. Author requirements, checks, tasks via CLI (not platform UI)
+notchlet change update <change> --intent "..." --outcome "..."
+notchlet change add <change> requirement --id REQ-1 --title "..." --description "..."
+notchlet change add <change> check --id CHK-1 --requirement REQ-1 --command "npm test"
+notchlet change add <change> task --id TASK-1 --title "Implement feature" --requirement REQ-1
+# Or atomic batch for complex plans:
+notchlet change apply <change> --file plan.json --revision <n>
+
+# 3. Validate locally before implementation
+notchlet validate <change>
+notchlet instructions <change> --action plan
+```
+
+### Local Mode (CLI Only)
+
+```bash
+# Create local change hierarchy directly
+notchlet change new <name> --as epic|story|task|subtask [--parent <ref>]
+
+# Author plan locally
+notchlet change update <change> --intent "..." --outcome "..."
+notchlet change add <change> requirement --id REQ-1 --title "..." --description "..."
+notchlet change add <change> check --id CHK-1 --requirement REQ-1 --command "npm test"
+notchlet change add <change> task --id TASK-1 --title "Implement feature" --requirement REQ-1
+
+# Validate and mark platform sync pending
+notchlet validate <change>
+# Platform backlog creation recorded as `sync pending` in comments
+```
+
+### Revision Discipline (Required)
+
+- **Always pass `--revision <n>`** on `change update`, `change add`, `change apply`
+- Get current revision from `notchlet status <change>` or `notchlet change show <change>`
+- Stale revisions fail before writing — prevents lost updates
+
+### Planning Fields (Priority, Points, Dates)
+
+```bash
+notchlet backlog set <ref> [--title] [--description] [--priority] [--points] [--start] [--due]
+# Publishes to platform with:
+notchlet sync push --tree --yes
+```
+
+**Never hand-edit `tasks.json` or any `.openspec/` files directly.** Use the CLI for all mutations.
 
 ## Exit criteria
 

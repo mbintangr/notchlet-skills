@@ -53,7 +53,6 @@ Server-side tool names are `workspace_context`, `workspace_search`, `backlog_get
 }
 ```
 
-
 ## Conflict detection
 
 - Before editing a description, read the latest version and note its `descriptionRevision`.
@@ -71,7 +70,16 @@ If no authenticated Notchlet MCP host is reachable:
 
 - Continue repository work that does not depend on missing requirements (coding, testing, local verification).
 - Use the offline local server when configured (`notchlet init --local --client opencode`): its `notchlet_*` tools manage changes, tasks, verification, and evidence without an account.
-- Otherwise use the CLI directly: `notchlet change list`, `notchlet change update` / `change add`, `notchlet task start|complete`, `notchlet verify <change>`, and `notchlet evidence list --change <change>`.
+- **Otherwise use the CLI directly** — load `notchlet-cli` skill for complete command reference:
+  ```bash
+  notchlet change list
+  notchlet change update <change> ...
+  notchlet change add <change> requirement|check|task ...
+  notchlet task start|complete <task> --change <change> --revision <n>
+  notchlet verify <change> --record
+  notchlet evidence list --change <change>
+  notchlet status <change>
+  ```
 - Author the local change as the working requirements/plan source; record intended platform actions (backlog creation, issue linking, status) as `sync pending`.
 - Do not claim remote updates succeeded.
 - When connectivity returns, run `notchlet sync status --change <change>`, resolve divergence, then sync when authorized.
@@ -95,6 +103,7 @@ If no authenticated Notchlet MCP host is reachable:
 
 - `notchlet-mcp` — configure MCP connection before using platform tools
 - `notchlet-plan` — plan tasks after resolving the backlog item
+- `notchlet-cli` — CLI command reference for local workflow when platform unavailable
 - `notchlet-super` — orchestrates the full cycle including platform discovery
 
 This skill is the entry point to Notchlet-driven development; `notchlet-plan`, `notchlet-implement`, `notchlet-review`, and `notchlet-deliver` assume the platform and item have already been resolved.
