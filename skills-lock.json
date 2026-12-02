@@ -1,0 +1,55 @@
+{
+  "version": 2,
+  "skills": {
+    "notchlet-cli": {
+      "source": ".",
+      "sourceType": "local",
+      "computedHash": "1f014b50affd030bed81fe9e688ebc0f3d3778239196f107806613e405bd940b"
+    },
+    "notchlet-close": {
+      "source": ".",
+      "sourceType": "local",
+      "computedHash": "6c18a08df2439d8b9e4de9318efa17af6a1a01e335f13b770136b055650e6417"
+    },
+    "notchlet-deliver": {
+      "source": ".",
+      "sourceType": "local",
+      "computedHash": "d0a444dd35fdee8d7a9d0d95f79174f796e557f050f55d48dab7069152ff4361"
+    },
+    "notchlet-implement": {
+      "source": ".",
+      "sourceType": "local",
+      "computedHash": "254ee3a555291b7244aa75ec194f4e71dc068b1d8427a6997923b4096ab2fd13"
+    },
+    "notchlet-init": {
+      "source": ".",
+      "sourceType": "local",
+      "computedHash": "151e3cc344e819f0996284d23c41dbfd5bc772341345e5de095f51b438938fc7"
+    },
+    "notchlet-mcp": {
+      "source": ".",
+      "sourceType": "local",
+      "computedHash": "58e3584537995762d299504f2d72d24af7d9306171e78b40d7d1460e793adb7d"
+    },
+    "notchlet-plan": {
+      "source": ".",
+      "sourceType": "local",
+      "computedHash": "1e3c2163689acbbfea23ab5f112b24fc09c507c47ec1f7a79ee9d5e00e0a4d65"
+    },
+    "notchlet-platform": {
+      "source": ".",
+      "sourceType": "local",
+      "computedHash": "e5d9ee4a55d0c8380cba5ff632a53bf6f23b4cddca2c39dcb8eea9b013e2875e"
+    },
+    "notchlet-review": {
+      "source": ".",
+      "sourceType": "local",
+      "computedHash": "8511b2b5f2ff8dcd406ce19bb71381d6246709c83477b0e934ea05c24dc9b5aa"
+    },
+    "notchlet-super": {
+      "source": ".",
+      "sourceType": "local",
+      "computedHash": "9895de7001dafa35739733229b8641b8aacb12e54a14824ff84705c96c9b36c8"
+    }
+  }
+}

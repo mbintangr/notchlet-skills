@@ -130,6 +130,20 @@ Reuse a valid MCP connection, workspace binding, product, repository, item, and 
 
 The CLI holds the executable plan, task progress, verification, and evidence. It is required whenever available: in connected mode it mirrors the platform backlog and syncs; in local mode it is the only tracking store until sync is possible. The Git steps still run in either mode.
 
+### Phase 0: Setup & Workspace Binding
+```bash
+# Initialize workspace (local or connected)
+notchlet init [--local --client opencode|--interactive]
+
+# Connect to platform workspace
+notchlet workspace bind --server <url> [--product <name>] [--repository <name>] [--rebind]
+# Or create new product
+notchlet workspace bind --create --name <product> [--org <name>] [--team <name>] [--dry-run]
+
+# Diagnose connectivity
+notchlet doctor
+```
+
 ### Phase-by-Phase CLI Commands
 
 #### Phase 1-2: Plan & Create Backlogs
@@ -140,9 +154,14 @@ notchlet change update <change> --intent "..." --outcome "..." --revision <n>
 notchlet change add <change> requirement --id REQ-1 --title "..." --description "..." --revision <n>
 notchlet change add <change> check --id CHK-1 --requirement REQ-1 --command "npm test" --revision <n>
 notchlet change add <change> task --id TASK-1 --title "Implement feature" --requirement REQ-1 --revision <n>
+notchlet change apply <change> --file <plan.json> --revision <n>
 notchlet validate <change>
+notchlet instructions <change> --action plan|implement|verify|resume|revise
 notchlet instructions <change> --action plan
+notchlet instructions <change> --action revise
+```
 
+```bash
 # Local: create hierarchy directly
 notchlet change new <name> --as epic|story|task|subtask [--parent <ref>]
 # ... then same authoring commands above
@@ -166,6 +185,7 @@ notchlet checkpoint --change <change> --name "pre-merge" --summary "..."
 # Inspect state
 notchlet status <change>
 notchlet instructions <change> --action implement
+notchlet instructions <change> --action verify
 ```
 
 #### Phase 4-5: Deliver & Done
@@ -179,12 +199,14 @@ notchlet change close <change> --preview [--fail-on-blockers]
 notchlet change close <change> --baseline-revision <n> --yes
 
 # Connected: sync to platform
+notchlet sync status|push|pull --change
 notchlet sync push --change <change> --yes
 notchlet sync deliver --change <change> --status DONE [--with-children]
 
 # Subtree operations
 notchlet sync push --change <change> --tree --yes
 notchlet sync pull --change <change> --tree --import-new
+notchlet instructions <change> --action resume
 ```
 
 #### Phase 6: Close
@@ -193,6 +215,7 @@ notchlet sync pull --change <change> --tree --import-new
 # Archive management
 notchlet change list --archived
 notchlet change restore <change>
+notchlet instructions <change> --action resume
 ```
 
 ### Revision Discipline (Mandatory)
