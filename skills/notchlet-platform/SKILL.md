@@ -20,7 +20,7 @@ Prefer connected whenever present; never silently fall back to local.
 1. Reuse the authenticated OpenCode or Claude Code MCP connection. Read available operations and limitations from the connected `notchlet_*` host; discover live tool names and schemas and never fabricate calls. If tools are absent, follow `notchlet-mcp` rather than guessing endpoint/config details.
 2. Use `notchlet_workspace_context` to list accessible organizations, teams, and products.
 3. Use `notchlet_workspace_search` to search products, documents, backlog items, and tickets by query.
-4. Resolve a product by ID or name before creating or refining backlog items under it.
+4. Resolve a product by ID or name before planning or syncing backlog items under it (if extending an existing epic/story, import its shell with `notchlet backlog import <key-or-title> --tree` before adding local children).
 
 Server-side tool names are `workspace_context`, `workspace_search`, `backlog_get`, `backlog_development_context`, and so on. Clients namespace them under the configured server: the examples below use the OpenCode-style `notchlet_*` form, while Claude Code exposes `mcp__notchlet__*`. Always call the exact names returned by `tools/list`.
 

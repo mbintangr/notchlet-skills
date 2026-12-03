@@ -10,7 +10,7 @@ Notchlet is the **source of product requirements and work status**. The reposito
 | 0. Init | `notchlet-init` | Optional workspace context | Generate AGENTS.md/PROMPT.md only when requested | Confirm before writing files |
 | 1. Setup | `notchlet-mcp` | MCP connectivity | Reuse a valid connection; configure only when needed | Confirm before editing config |
 | 2. Discover | `notchlet-platform` | Product + item resolution | `notchlet_workspace_context`, `notchlet_workspace_search`, `notchlet_backlog_get`, `backlog_development_context` | Confirm correct item before proceeding |
-| 3. Plan | `notchlet-plan` | Grill + task decomposition | Interview until requirements are unambiguous, then `notchlet_backlog_create` / `notchlet_backlog_update` with Definition of Ready | Confirm grilled plan before creating backlogs and implementing |
+| 3. Plan | `notchlet-plan` | Grill + local tree decomposition | Interview until unambiguous, draft & validate local backlog tree (`change new`, `backlog set`, `validate`), preview (`change tree`, `sync push --tree`), then sync to platform (`sync push --tree --yes`) | Confirm local backlog tree before syncing to platform and implementing |
 | 4. Implement | `notchlet-implement` | Git issue, branch, code | `notchlet_git_issue_create`/`link`, create `<type>/<key>-<slug>` branch, checkout, develop, run checks, commit, push | Confirm issue + branch; authorize push |
 | 5. Deliver | `notchlet-deliver` (review via `notchlet-review`) | PR, review, merge, evidence, status | Open PR, review against the backlog description, fix/commit/push, merge, record evidence, set `DONE`, sync Git issues | Confirm PR, merge, and DONE |
 | 6. Close | `notchlet-close` | Final verification, closure manifest, archive, sync archive | Run final checks, preview closure, archive change, sync archive status, clean up branch | Confirm archive |
@@ -106,8 +106,9 @@ Names below show the OpenCode-exposed form. The server registers the bare tool n
 
 ### Phase 3: Plan (`notchlet-plan`)
 - Grill the request before writing anything: ask, in small batches, about the observable outcome, users and primary path, in/out of scope, failure modes, data/integration/permission impact, acceptance checks, dependencies, and verification. Stop when the Definition of Ready can be met, and summarize the resolved requirements back to the user.
-- Check for duplicate existing items before creating. Prefer refining existing item when it covers the same work.
-- Create epic → stories → tasks sequentially, capturing each returned numeric ID for `parentId`.
+- Check for duplicate existing items on the platform first. Prefer refining an existing item when it covers the same work (import an existing parent with `notchlet backlog import <key-or-title> --tree` before adding local children).
+- Draft and validate the epic → stories → tasks tree locally via CLI (`notchlet change new --as ...` or `--from tree.json`, `notchlet backlog set`, `notchlet change add/apply`, `notchlet validate`).
+- Present `notchlet change tree` (and `notchlet sync push --change <root> --tree` preview in connected mode) for user agreement; once agreed, run `notchlet sync push --change <root> --tree --yes` to create parents before children idempotently on the platform.
 - Apply Definition of Ready before implementation:
   - Acceptance criteria are measurable (given/when/then or equivalent)
   - Dependencies listed with existing item titles and numeric IDs, or marked "none"
@@ -115,7 +116,7 @@ Names below show the OpenCode-exposed form. The server registers the bare tool n
   - Verification criteria defined (what test/evidence proves completion)
   - No unresolved blocking dependency remains
 - Use description template: Outcome / Scope / Acceptance criteria / Dependencies / Verification
-- Local mode: author the plan as a local change (`notchlet change update/add`, `notchlet validate`) and mark platform backlog creation `sync pending`.
+- Local mode: author and validate the exact same local change tree and mark platform backlog creation `sync pending`.
 - Keep planning lightweight for small changes; no OpenSpec artifact, proposal/design/spec hierarchy, or new change-management system required.
 
 ### Phase 4: Implement (`notchlet-implement`)

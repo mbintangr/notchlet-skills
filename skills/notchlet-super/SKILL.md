@@ -22,7 +22,7 @@ Prefer connected whenever it is present. Never silently fall back to local becau
 | Step | Phase | Agent action | Authorization gate |
 |------|-------|--------------|--------------------|
 | 1 | Plan & grill | Interrogate the request until requirements are unambiguous, then produce a plan. | — |
-| 2 | Create backlogs | Create epic → stories → tasks on Notchlet with a Definition of Ready. | Confirm the backlog plan |
+| 2 | Create backlogs | Draft & validate the epic → stories → tasks tree locally via CLI (`change new`, `backlog set`, `validate`), preview (`change tree`, `sync push --tree`), then sync to Notchlet (`sync push --tree --yes`). | Confirm local backlog tree before syncing to platform |
 | 3 | Implement | Create/link the Git issue, create the branch from the item, checkout locally, develop, run checks, commit, push. | Confirm issue + branch; confirm push |
 | 4 | Deliver | Open a PR, review it against the backlog description, fix/commit/push if rejected, merge. | Confirm PR; confirm merge |
 | 5 | Done | Record evidence, set the backlog item to DONE, sync the Git issue. | Confirm DONE |
@@ -30,7 +30,7 @@ Prefer connected whenever it is present. Never silently fall back to local becau
 
 Never combine gates silently. If the user pre-authorizes a group of actions, that authorization applies only to the stated scope.
 
-Git steps (issue, branch, commit, push, PR, merge) run in both modes. Platform steps (backlog create/verify, Notchlet issue linking, remote status, `DONE`) are required in connected mode and deferred as `sync pending` in local mode.
+Git steps (issue, branch, commit, push, PR, merge) run in both modes. Platform steps (backlog sync/create/verify, Notchlet issue linking, remote status, `DONE`) are required in connected mode and deferred as `sync pending` in local mode.
 
 ## Phase 1 — Plan & grill (`notchlet-plan`)
 
@@ -50,15 +50,15 @@ Ask in small batches, one decision per question, and stop when the Definition of
 
 ## Phase 2 — Create backlogs (`notchlet-plan`)
 
-- Resolve the product; check for duplicate items and refine instead of duplicating.
-- Create epic → stories → tasks sequentially, capturing each returned numeric ID for `parentId`.
+- Resolve the product and check for existing items/documents on the platform first (connected mode); refine instead of duplicating. If extending an existing platform epic or story, import its shell first with `notchlet backlog import <key-or-title> --tree`.
+- Draft the epic → stories → tasks hierarchy locally via CLI (`notchlet change new <name> --as epic|story|task|subtask [--parent <ref>]` or `notchlet change new --from tree.json`), set planning metadata (`notchlet backlog set`), author leaf requirements/tasks/checks from the leaves, and run `notchlet validate`.
 - Apply the Definition of Ready: measurable acceptance criteria, dependencies (or "none"), specific scope, verification criteria, no blocking dependency.
 - Use the description template: Outcome / Scope / Acceptance criteria / Dependencies / Verification.
-- Verify the created hierarchy by reading it back.
+- Present `notchlet change tree` (and `notchlet sync push --change <root> --tree` dry-run preview in connected mode) for user agreement before creating items on the platform.
 
-**Mode behavior:** connected — create and verify the hierarchy on the platform, then import the item with `notchlet backlog import` and author the executable checks/tasks locally. Local — scaffold the same hierarchy locally with `notchlet change new <name> --as epic|story|task|subtask [--parent <ref>]`, author from the leaves, and record platform backlog creation as `sync pending`.
+**Mode behavior:** connected — once the user agrees to the drafted local tree, run `notchlet sync push --change <root> --tree --yes` to create parents before children idempotently on the platform, link `backlog.json`, and sync snapshots (then verify synced items). Local — keep the validated local hierarchy (`notchlet change tree`) and record platform backlog creation as `sync pending`.
 
-**Proceed when:** the backlog hierarchy is verified and the first executable item is ready (or, in local mode, `notchlet change tree` shows the local hierarchy and its first eligible leaf is validated).
+**Proceed when:** the local backlog tree is validated, user-approved, and (in connected mode) synced to the platform via `sync push --tree --yes` with the first eligible leaf ready.
 
 ## Phase 3 — Implement (`notchlet-implement`)
 
@@ -74,7 +74,7 @@ For the selected backlog item:
 8. Push when authorized.
 9. Add an `### Agent checkpoint` comment with approach, changed files, exact check results, branch/commit, blockers, and next action.
 
-**Mode behavior:** connected — create/link the issue with the Notchlet Git issue tools, import the item to a local change, and use `task start/complete` plus `verify --record` as you go. Local — create the provider issue if a provider CLI is available (link it later), execute the first eligible leaf from `notchlet change tree`, use that leaf change for tasks/verify, close leaves bottom-up, and mark the Notchlet issue link `sync pending`.
+**Mode behavior:** connected — create/link the issue with the Notchlet Git issue tools, ensure the local change is synced (via `sync push --tree --yes` from Phase 2, or `notchlet backlog import` if starting from an existing platform-only item), and use `task start/complete` plus `verify --record` as you go. Local — create the provider issue if a provider CLI is available (link it later), execute the first eligible leaf from `notchlet change tree`, use that leaf change for tasks/verify, close leaves bottom-up, and mark the Notchlet issue link `sync pending`.
 
 **Proceed when:** implementation is pushed (or the user chooses to stop at the local commit).
 
@@ -148,23 +148,27 @@ notchlet doctor
 
 #### Phase 1-2: Plan & Create Backlogs
 ```bash
-# Connected: import platform item, then author locally
-notchlet backlog import <key-or-title>
+# Draft local backlog tree first (or import an existing platform parent/item)
+notchlet backlog import <key-or-title>   # only when starting from/extending an existing platform item
+notchlet change new <name> --as epic|story|task|subtask [--parent <ref>]
+notchlet backlog set <ref> --description "..." --priority HIGH --points 3
+
+# Author executable requirements, tasks, and checks on leaves
 notchlet change update <change> --intent "..." --outcome "..." --revision <n>
 notchlet change add <change> requirement --id REQ-1 --title "..." --description "..." --revision <n>
-notchlet change add <change> check --id CHK-1 --requirement REQ-1 --command "npm test" --revision <n>
 notchlet change add <change> task --id TASK-1 --title "Implement feature" --requirement REQ-1 --revision <n>
+notchlet change add <change> check --id CHK-1 --requirement REQ-1 --task TASK-1 --command "npm test" --revision <n>
 notchlet change apply <change> --file <plan.json> --revision <n>
 notchlet validate <change>
+notchlet change tree
 notchlet instructions <change> --action plan|implement|verify|resume|revise
 notchlet instructions <change> --action plan
 notchlet instructions <change> --action revise
-```
 
-```bash
-# Local: create hierarchy directly
-notchlet change new <name> --as epic|story|task|subtask [--parent <ref>]
-# ... then same authoring commands above
+# Connected: preview and sync to platform after user agrees to the local tree
+notchlet sync push --change <root> --tree        # zero-write preview
+notchlet sync push --change <root> --tree --yes  # creates & links items on platform
+# Local: skip sync push and keep platform backlog creation as `sync pending`
 ```
 
 #### Phase 3: Implement

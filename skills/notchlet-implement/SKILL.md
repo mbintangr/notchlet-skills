@@ -95,8 +95,10 @@ The CLI is the executable tracking record for tasks and evidence. **Use CLI comm
 ### Connected Mode (Platform + CLI)
 
 ```bash
-# 1. Import once per change
-notchlet backlog import <key-or-title>
+# 1. Ensure the local change is synced (already linked if planned via `sync push --tree --yes`,
+#    or import if starting from an existing platform-only item)
+notchlet change tree
+notchlet backlog import <key-or-title>   # only if not yet in local .notchlet/changes/
 
 # 2. Start task (with revision discipline)
 notchlet task start TASK-1 --change <change> --revision <n>

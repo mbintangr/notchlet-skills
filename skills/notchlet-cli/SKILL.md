@@ -122,22 +122,40 @@ notchlet workspace bind --create --name "My Product" --org "My Org" --team "My T
 notchlet workspace bind --server https://pg-api.mbintangr.com --product "My Product" --repository "my-repo"
 ```
 
-### 2. Import Backlog Item & Create Local Change
+### 2. Draft Backlog Tree Locally (or Import Existing Platform Item)
 ```bash
-notchlet backlog import APP-123
-# Creates local change linked to backlog item
+# New work (recommended): draft local hierarchy first
+notchlet change new my-epic --as epic --title "My Epic"
+notchlet change new my-story --as story --title "My Story" --parent my-epic
+notchlet change new my-task --as task --title "My Task" --parent my-epic/my-story
+# Or import a full declarative tree plan:
+notchlet change new --from tree.json --dry-run
+notchlet change new --from tree.json
+
+# Set planning fields (description, priority, points, dates)
+notchlet backlog set my-epic/my-story/my-task --description "..." --priority HIGH --points 3
 notchlet change tree
-notchlet status APP-123 --tree
+notchlet status my-epic --tree
+
+# Existing platform item only: import into local tree
+notchlet backlog import APP-123 [--tree]
 ```
 
-### 3. Author Plan (Requirements, Checks, Tasks)
+### 3. Author Plan, Validate, Preview & Sync to Platform
 ```bash
-notchlet change update APP-123 --intent "..." --outcome "..."
-notchlet change add APP-123 requirement --id REQ-1 --title "..." --description "..."
-notchlet change add APP-123 check --id CHK-1 --requirement REQ-1 --command "npm test"
-notchlet change add APP-123 task --id TASK-1 --title "Implement feature" --requirement REQ-1
+notchlet change update my-task --intent "..." --outcome "..." --revision <n>
+notchlet change add my-task requirement --id REQ-1 --title "..." --description "..." --revision <n>
+notchlet change add my-task task --id TASK-1 --title "Implement feature" --requirement REQ-1 --revision <n>
+notchlet change add my-task check --id CHK-1 --requirement REQ-1 --task TASK-1 --command "npm test" --revision <n>
 # Or atomic batch:
-notchlet change apply APP-123 --file plan.json
+notchlet change apply my-task --file plan.json --revision <n>
+
+# Validate locally before touching the platform
+notchlet validate my-task
+
+# Connected mode: preview, get user agreement, then create & link on platform
+notchlet sync push --change my-epic --tree
+notchlet sync push --change my-epic --tree --yes
 ```
 
 ### 4. Implement with Tasks & Verification
@@ -205,7 +223,7 @@ notchlet sync pull --change APP-123 --tree --import-new
 ### Connected vs Local Mode
 | Action | Connected | Local |
 |--------|-----------|-------|
-| Backlog create | Platform | Local change + `sync pending` |
+| Backlog create | Local tree + `validate` → user approval → `sync push --tree --yes` | Local tree + `validate` + `sync pending` |
 | Issue link | `notchlet_git_issue_create` | Provider CLI + `sync pending` |
 | Status DONE | Platform update | Local evidence + `sync pending` |
 | Archive sync | `sync push` after close | `sync pending` until connectivity |

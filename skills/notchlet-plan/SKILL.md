@@ -9,8 +9,8 @@ Planning has two jobs: force the ambiguity out first, then persist a backlog tha
 
 ## Capability mode (check first)
 
-- **Connected** — authenticated MCP tools are advertised, or `notchlet doctor` reports a workspace binding. The platform is the authority for requirements and status: create and verify the backlog there, then import the item with `notchlet backlog import` and author the executable checks/tasks locally.
-- **Local** — no account/platform MCP, but the CLI or offline server is available. Author the plan as a local change (`notchlet change update/add`, `notchlet validate`) and record platform backlog creation as `sync pending`.
+- **Connected** — authenticated MCP tools are advertised, or `notchlet doctor` reports a workspace binding. Discover existing platform items and documents first, then **draft and validate the backlog hierarchy locally via CLI** (`change new`, `backlog set`, `change add/apply`, `validate`). Only after the user agrees to the local tree and push preview, run `notchlet sync push --change <root> --tree --yes` to create and link the items on the platform. (If extending an existing platform item, run `notchlet backlog import <key-or-title>` first, add local children/plans, preview, then push.)
+- **Local** — no account/platform MCP, but the CLI or offline server is available. Author and validate the exact same local change tree (`notchlet change new`, `notchlet backlog set`, `notchlet change update/add/apply`, `notchlet validate`) and record platform backlog creation as `sync pending`.
 - **Neither** — plan in conversation only and report that backlog and tracking are unavailable.
 
 Prefer connected whenever present; never silently fall back to local. Never present a local plan as a platform backlog item.
@@ -42,8 +42,8 @@ Rules:
 1. Resolve the product from live workspace context. Search by the requested key/title, read the existing item and bounded context, and avoid duplicates. Prefer refining an existing item that covers the same work.
 2. Read relevant BRD/PRD/SRD or CUSTOM documents and linked tickets.
 3. Identify deliverables, exclusions, dependencies, and acceptance criteria from the grilling.
-4. Before decomposing an epic or story, inspect its current children, reuse/update matching children, and create only missing work.
-5. In local mode, skip platform discovery and operate on the existing local change instead.
+4. If extending or decomposing an existing platform epic or story, inspect its current children first and run `notchlet backlog import <key-or-title> --tree` so new local children attach under the existing parent without duplicating it.
+5. In local mode, skip platform discovery and operate on the local change tree instead.
 
 ## Decompose proportionately
 
@@ -161,55 +161,64 @@ notchlet change close <change> --preview --fail-on-blockers
 
 **If any check fails these rules, fix it during planning — not at closure.**
 
-1. Create the epic, then stories, then tasks **sequentially**, capturing each returned numeric ID for `parentId`. Do not guess key sequences or rely on display keys being unique.
-2. Check for successful writes before retrying errors. Track partial creation so retries do not duplicate items.
-3. Read the root item after creation and verify child counts, types, product, parent links, descriptions, and estimates.
-4. Report verified totals and a compact hierarchy. Report service anomalies explicitly.
+## Phase C — Persist locally, review, then sync to platform
 
-For existing work, fetch the latest description before editing and preserve its requirements, evidence, and user-authored content. Pass `expectedDescriptionRevision` on description updates when the live schema supports it; reread and reconcile conflicts.
+1. Draft and validate the local backlog tree first (`notchlet change new --from tree.json --dry-run` or `notchlet change new <name> --as epic|story|task|subtask [--parent <ref>]`), set planning fields (`notchlet backlog set`), author leaf requirements/checks/tasks, and run `notchlet validate`.
+2. Present the local hierarchy (`notchlet change tree`) and — in Connected mode — the zero-write push preview (`notchlet sync push --change <root> --tree`) to the user for agreement.
+3. Once the user agrees (Connected mode), run `notchlet sync push --change <root> --tree --yes` so the CLI creates parents before children idempotently on the platform, links `backlog.json`, and syncs snapshots. Verify the synced hierarchy and apply any platform-only fields (such as cross-item dependency notes or assignments) if needed.
+4. For existing platform items, fetch the latest description before editing (`notchlet backlog import` or MCP read) and preserve its requirements, evidence, and user-authored content. Pass `expectedDescriptionRevision` on description updates when using MCP directly; reread and reconcile conflicts.
 
-**Mode behavior:** connected — persist on the platform (steps 1–4), then import the item to a local change and author checks/tasks there. Local — author and validate the local change; skip platform creation and mark the backlog as `sync pending`.
+**Mode behavior:** connected — discover existing items, draft and validate the tree locally, get user agreement on the tree preview, then push to the platform via `notchlet sync push --change <root> --tree --yes`. Local — author and validate the local change tree; skip platform push and mark backlog creation as `sync pending`.
 
 ## CLI tracking layer (required when available)
 
 **Load `notchlet-cli` skill first for complete command vocabulary, flags, and patterns.**
 
-The CLI holds the executable plan (requirements, checks, scenarios, tasks) linked to the item. **Use CLI commands for all authoring and validation — never hand-edit JSON files.**
+The CLI holds the executable plan (requirements, checks, scenarios, tasks) and local backlog tree (`backlog.json`). **Use CLI commands for all authoring and validation — never hand-edit JSON files.**
 
-### Connected Mode (Platform + CLI)
+### Connected Mode (Local-First Authoring → Approval → Platform Sync)
 
 ```bash
-# 1. Import confirmed backlog item to local change
-notchlet backlog import <key-or-title> [--product-id <id>]
+# 0. Optional: if adding children under an existing platform epic/story, import its shell first
+notchlet backlog import <parent-key-or-title> [--product-id <id>]
 
-# 2. Author requirements, checks, tasks via CLI (not platform UI)
-notchlet change update <change> --intent "..." --outcome "..."
-notchlet change add <change> requirement --id REQ-1 --title "..." --description "..."
-notchlet change add <change> check --id CHK-1 --requirement REQ-1 --command "npm test"
-notchlet change add <change> task --id TASK-1 --title "Implement feature" --requirement REQ-1
+# 1. Draft local backlog hierarchy directly (or import a whole tree plan with --from tree.json)
+notchlet change new <epic-slug> --as epic --title "..." [--parent <existing-parent>]
+notchlet change new <story-slug> --as story --title "..." --parent <epic-slug>
+notchlet change new <task-slug> --as task --title "..." --parent <epic-slug>/<story-slug>
+
+# 2. Set backlog planning fields (description, priority, points, dates)
+notchlet backlog set <ref> --description "..." --priority HIGH --points 3
+
+# 3. Author executable requirements, checks, and tasks on leaves
+notchlet change update <leaf> --intent "..." --outcome "..." --revision <n>
+notchlet change add <leaf> requirement --id REQ-1 --title "..." --description "..." --revision <n>
+notchlet change add <leaf> task --id TASK-1 --title "Implement feature" --requirement REQ-1 --revision <n>
+notchlet change add <leaf> check --id CHK-1 --requirement REQ-1 --task TASK-1 --command "npm test" --revision <n>
 # Or atomic batch for complex plans:
-notchlet change apply <change> --file plan.json --revision <n>
+notchlet change apply <leaf> --file plan.json --revision <n>
 
-# 3. Validate locally before implementation
-notchlet validate <change>
-notchlet instructions <change> --action plan
+# 4. Validate locally & preview before touching the platform
+notchlet validate <leaf>
+notchlet change tree
+notchlet sync push --change <root> --tree   # zero-write preview for user approval
+
+# 5. After user agrees to the local backlog tree, create & link on the platform
+notchlet sync push --change <root> --tree --yes
+notchlet instructions <leaf> --action plan
 ```
 
 ### Local Mode (CLI Only)
 
 ```bash
-# Create local change hierarchy directly
+# Same local drafting, planning fields, authoring, and validation steps (1–4 above)
 notchlet change new <name> --as epic|story|task|subtask [--parent <ref>]
-
-# Author plan locally
-notchlet change update <change> --intent "..." --outcome "..."
-notchlet change add <change> requirement --id REQ-1 --title "..." --description "..."
-notchlet change add <change> check --id CHK-1 --requirement REQ-1 --command "npm test"
-notchlet change add <change> task --id TASK-1 --title "Implement feature" --requirement REQ-1
-
-# Validate and mark platform sync pending
-notchlet validate <change>
-# Platform backlog creation recorded as `sync pending` in comments
+notchlet backlog set <ref> --description "..." --priority HIGH --points 3
+notchlet change update <leaf> --intent "..." --outcome "..." --revision <n>
+notchlet change add <leaf> requirement|task|check ... --revision <n>
+notchlet validate <leaf>
+notchlet change tree
+# Skip `sync push`; record platform backlog creation as `sync pending`
 ```
 
 ### Revision Discipline (Required)
@@ -231,8 +240,8 @@ notchlet sync push --tree --yes
 ## Exit criteria
 
 - Every planned item meets the Definition of Ready.
-- Connected: the epic → stories → tasks hierarchy is verified on the platform and mirrored in the local change.
-- Local: the local change plan is validated, and platform backlog creation is reported as `sync pending`.
+- Local: the local change tree is validated (`notchlet validate`, `notchlet change tree`), user-reviewed, and platform backlog creation is reported as `sync pending`.
+- Connected: the user approved the local tree, and `notchlet sync push --change <root> --tree --yes` created/linked the epic → stories → tasks hierarchy on the platform.
 - The first executable item is ready to start.
 
 ## When NOT to use
